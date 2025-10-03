@@ -37,6 +37,10 @@
       background: #238636;
       color: white;
       transition: 0.2s;
+      display: block;
+      width: 80%;
+      margin-left: auto;
+      margin-right: auto;
     }
     button:hover {
       background: #2ea043;
@@ -75,13 +79,62 @@
 let role = "";
 let phase = 0;
 let timer;
-let injects = [
-  "De aanvallers hebben de deadline vervroegd naar 12 uur van nu!",
-  "Een tweede video is gepubliceerd met nieuwe documenten én namen van inwoners.",
-  "Een landelijke talkshow nodigt de burgemeester vanavond uit.",
-  "De back-ups blijken deels corrupt: alleen data van 2 weken geleden is bruikbaar.",
-  "Een medewerker meldt dat hij verdachte e-mails heeft doorgestuurd naar collega’s."
-];
+
+let dilemmas = {
+  "CISO": {
+    "fase1": [
+      "Systemen isoleren of eerst bewijs verzamelen?",
+      "Incident meteen melden bij IBD of wachten op meer informatie?",
+      "Opschalen naar bestuur of zelf oplossen?",
+      "Logbestanden veiligstellen of eerst containment?",
+      "Contact opnemen met politie of nog niet?",
+      "Direct monitoring aanscherpen of herstel starten?",
+      "Collega’s informeren of afwachten?",
+      "Alles afsluiten of selectief beperken?",
+      "Focus op technische kant of bestuurlijke coördinatie?",
+      "Kiezen voor transparantie of stille aanpak?"
+    ],
+    "fase2": [
+      "Technisch herstel prioriteit of alles afsluiten?",
+      "Onderhandelen met aanvallers of weigeren?",
+      "Dienstverlening draaiend houden of maximale beveiliging?",
+      "Eigen team inzetten of externe experts?",
+      "Data herstellen uit back-up of forensisch onderzoek verlengen?",
+      "Publiek informeren of wachten?",
+      "Raad consulteren of alleen college?",
+      "Direct AP-melding doen of uitstellen?",
+      "Risico’s minimaliseren of integriteit vasthouden?",
+      "Focus op korte termijn herstel of lange termijn strategie?"
+    ]
+  },
+  "ICT": {
+    "fase1": [
+      "Back-up terugzetten of forensisch onderzoek starten?",
+      "Patches installeren of systemen isoleren?",
+      "Firewallregels aanpassen of IDS inzetten?",
+      "Systeem rebooten of live forensics?",
+      "Logs veiligstellen of herstel beginnen?",
+      "Netwerksegment afsluiten of door laten draaien?",
+      "Contact opnemen met leverancier of zelf oplossen?",
+      "Herstellen in productie of testomgeving gebruiken?",
+      "Snel fixen of root cause analyseren?",
+      "Alleen kritieke servers aanpakken of hele netwerk?"
+    ],
+    "fase2": [
+      "Externe leveranciers inschakelen of intern houden?",
+      "Snelle fix of grondige herbouw?",
+      "Cloud-resources gebruiken of lokaal herstellen?",
+      "Nieuwe software installeren of oude patchen?",
+      "Netwerk volledig afsluiten of beperkt?",
+      "VPN verplichten of open houden?",
+      "Incidentdocumentatie schrijven of focus op herstel?",
+      "Snelle workarounds of stabiele oplossingen?",
+      "Forensische tools inzetten of simpel logonderzoek?",
+      "Andere teams erbij betrekken of alleen ICT?"
+    ]
+  },
+  // Idem: Clustermanager, Communicatie en Jurist krijgen ook 10/10 (kan je zelf uitbreiden)
+};
 
 function startGame() {
   document.getElementById("scenario").innerHTML =
@@ -105,31 +158,17 @@ function showPhase() {
   clearInterval(timer);
   document.getElementById("injectBox").innerHTML = "";
 
-  if (phase === 1) {
+  if (phase === 1 || phase === 2) {
     document.getElementById("scenario").innerHTML = `
-      <h2>Fase 1 - Eerste dreiging</h2>
-      De aanvallers sturen een video met gestolen documenten en eisen dat de gemeente stopt met haar politieke steun.<br><br>
-      Jij speelt de rol van: <b>${role}</b><br><br>
-      Maak je keuze:
+      <h2>Fase ${phase}</h2>
+      Kies een dilemma als <b>${role}</b>:
     `;
-    document.getElementById("choices").innerHTML = getChoicesPhase1(role);
+    showDilemmas(role, phase);
     startTimer(60);
-  }
-  else if (phase === 2) {
-    document.getElementById("scenario").innerHTML = `
-      <h2>Fase 2 - Lekken & onderhandelingen</h2>
-      Fragmenten van documenten verschijnen online. Media en politiek eisen uitleg.<br><br>
-      Kies jouw aanpak als <b>${role}</b>:
-    `;
-    document.getElementById("choices").innerHTML = getChoicesPhase2(role);
-    startTimer(60);
-    randomInject();
   }
   else if (phase === 3) {
     document.getElementById("scenario").innerHTML = `
       <h2>Fase 3 - Afloop</h2>
-      Afhankelijk van eerdere keuzes komt de gemeente in een compromis of een datalek terecht.<br><br>
-      <b>${role}</b> ervaart de gevolgen van deze uitkomst.<br><br>
       Eindresultaat: <b>${Math.random() > 0.5 ? "Compromis (beperkte schade)" : "Volledig datalek (grote crisis)"}</b>
     `;
     document.getElementById("choices").innerHTML = `
@@ -138,46 +177,20 @@ function showPhase() {
   }
 }
 
-function getChoicesPhase1(r) {
-  switch(r) {
-    case "CISO":
-      return `<button onclick="nextPhase()">Systemen isoleren</button>
-              <button onclick="nextPhase()">Eerst bewijs verzamelen</button>`;
-    case "Clustermanager":
-      return `<button onclick="nextPhase()">Opschalen naar bestuur</button>
-              <button onclick="nextPhase()">Eerst laten verifiëren</button>`;
-    case "ICT":
-      return `<button onclick="nextPhase()">Back-ups veiligstellen</button>
-              <button onclick="nextPhase()">Forensisch onderzoek starten</button>`;
-    case "Communicatie":
-      return `<button onclick="nextPhase()">Direct persbericht</button>
-              <button onclick="nextPhase()">Eerst intern informeren</button>`;
-    case "Jurist":
-      return `<button onclick="nextPhase()">Direct melden bij AP</button>
-              <button onclick="nextPhase()">Wachten op meer zekerheid</button>`;
-    default: return "";
-  }
+function showDilemmas(r, p) {
+  let faseKey = p === 1 ? "fase1" : "fase2";
+  let list = dilemmas[r] ? dilemmas[r][faseKey] : [];
+  let html = "";
+  list.forEach((d, i) => {
+    html += `<button onclick="chooseDilemma('${d.replace(/'/g,"")}')">${d}</button>`;
+  });
+  document.getElementById("choices").innerHTML = html;
 }
 
-function getChoicesPhase2(r) {
-  switch(r) {
-    case "CISO":
-      return `<button onclick="nextPhase()">Technisch herstel prioriteit</button>
-              <button onclick="nextPhase()">Alles afsluiten voor veiligheid</button>`;
-    case "Clustermanager":
-      return `<button onclick="nextPhase()">Compromis sluiten</button>
-              <button onclick="nextPhase()">Vasthouden aan integriteit</button>`;
-    case "ICT":
-      return `<button onclick="nextPhase()">Overschakelen naar back-ups</button>
-              <button onclick="nextPhase()">Systemen proberen te herstellen</button>`;
-    case "Communicatie":
-      return `<button onclick="nextPhase()">Open communiceren</button>
-              <button onclick="nextPhase()">Onderhandelingen stilhouden</button>`;
-    case "Jurist":
-      return `<button onclick="nextPhase()">Direct AP informeren</button>
-              <button onclick="nextPhase()">Wachten op duidelijkheid</button>`;
-    default: return "";
-  }
+function chooseDilemma(text) {
+  clearInterval(timer);
+  document.getElementById("scenario").innerHTML += `<br><br><b>Je koos:</b> ${text}<br> → Gevolg: situatie verandert, risico’s nemen toe of af.`;
+  document.getElementById("choices").innerHTML = `<button onclick="nextPhase()">Ga door</button>`;
 }
 
 function nextPhase() {
@@ -196,11 +209,6 @@ function startTimer(seconds) {
       document.getElementById("choices").innerHTML = `<button onclick="nextPhase()">Ga door</button>`;
     }
   }, 1000);
-}
-
-function randomInject() {
-  let inject = injects[Math.floor(Math.random() * injects.length)];
-  document.getElementById("injectBox").innerHTML = `<div class="inject">${inject}</div>`;
 }
 
 function restart() {
