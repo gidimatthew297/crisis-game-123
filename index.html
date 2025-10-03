@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <title>Incident Crisis Game - Gemeente Zilverdam</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0d1117;
+      color: #f0f6fc;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+    h1, h2 {
+      color: #ff4d4d;
+    }
+    .card {
+      background: #161b22;
+      border: 2px solid #30363d;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+    button {
+      margin: 10px;
+      padding: 12px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #238636;
+      color: white;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #2ea043;
+    }
+    .timer {
+      font-size: 22px;
+      font-weight: bold;
+      color: #ff4d4d;
+      margin: 15px 0;
+    }
+    .inject {
+      background: #ffcc00;
+      color: #000;
+      padding: 10px;
+      border-radius: 8px;
+      margin: 10px 0;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Incident Crisis Game</h1>
+    <p id="scenario">
+      Welkom bij de crisis game van Gemeente Zilverdam.<br>
+      <b>Doel:</b> ervaar hoe het is om beslissingen te nemen onder druk tijdens een cyberincident.<br><br>
+      Klik op <b>Start</b> om te beginnen.
+    </p>
+    <button onclick="startGame()">Start</button>
+    <div id="choices"></div>
+    <div class="timer" id="timer"></div>
+    <div id="injectBox"></div>
+  </div>
+
+<script>
+let role = "";
+let phase = 0;
+let timer;
+let injects = [
+  "De aanvallers hebben de deadline vervroegd naar 12 uur van nu!",
+  "Een tweede video is gepubliceerd met nieuwe documenten én namen van inwoners.",
+  "Een landelijke talkshow nodigt de burgemeester vanavond uit.",
+  "De back-ups blijken deels corrupt: alleen data van 2 weken geleden is bruikbaar.",
+  "Een medewerker meldt dat hij verdachte e-mails heeft doorgestuurd naar collega’s."
+];
+
+function startGame() {
+  document.getElementById("scenario").innerHTML =
+    "Kies jouw rol in het incident response team:";
+  document.getElementById("choices").innerHTML = `
+    <button onclick="chooseRole('CISO')">CISO</button>
+    <button onclick="chooseRole('Clustermanager')">Clustermanager</button>
+    <button onclick="chooseRole('ICT')">ICT</button>
+    <button onclick="chooseRole('Communicatie')">Communicatie</button>
+    <button onclick="chooseRole('Jurist')">Jurist</button>
+  `;
+}
+
+function chooseRole(r) {
+  role = r;
+  phase = 1;
+  showPhase();
+}
+
+function showPhase() {
+  clearInterval(timer);
+  document.getElementById("injectBox").innerHTML = "";
+
+  if (phase === 1) {
+    document.getElementById("scenario").innerHTML = `
+      <h2>Fase 1 - Eerste dreiging</h2>
+      De aanvallers sturen een video met gestolen documenten en eisen dat de gemeente stopt met haar politieke steun.<br><br>
+      Jij speelt de rol van: <b>${role}</b><br><br>
+      Maak je keuze:
+    `;
+    document.getElementById("choices").innerHTML = getChoicesPhase1(role);
+    startTimer(60);
+  }
+  else if (phase === 2) {
+    document.getElementById("scenario").innerHTML = `
+      <h2>Fase 2 - Lekken & onderhandelingen</h2>
+      Fragmenten van documenten verschijnen online. Media en politiek eisen uitleg.<br><br>
+      Kies jouw aanpak als <b>${role}</b>:
+    `;
+    document.getElementById("choices").innerHTML = getChoicesPhase2(role);
+    startTimer(60);
+    randomInject();
+  }
+  else if (phase === 3) {
+    document.getElementById("scenario").innerHTML = `
+      <h2>Fase 3 - Afloop</h2>
+      Afhankelijk van eerdere keuzes komt de gemeente in een compromis of een datalek terecht.<br><br>
+      <b>${role}</b> ervaart de gevolgen van deze uitkomst.<br><br>
+      Eindresultaat: <b>${Math.random() > 0.5 ? "Compromis (beperkte schade)" : "Volledig datalek (grote crisis)"}</b>
+    `;
+    document.getElementById("choices").innerHTML = `
+      <button onclick="restart()">Herstart Spel</button>
+    `;
+  }
+}
+
+function getChoicesPhase1(r) {
+  switch(r) {
+    case "CISO":
+      return `<button onclick="nextPhase()">Systemen isoleren</button>
+              <button onclick="nextPhase()">Eerst bewijs verzamelen</button>`;
+    case "Clustermanager":
+      return `<button onclick="nextPhase()">Opschalen naar bestuur</button>
+              <button onclick="nextPhase()">Eerst laten verifiëren</button>`;
+    case "ICT":
+      return `<button onclick="nextPhase()">Back-ups veiligstellen</button>
+              <button onclick="nextPhase()">Forensisch onderzoek starten</button>`;
+    case "Communicatie":
+      return `<button onclick="nextPhase()">Direct persbericht</button>
+              <button onclick="nextPhase()">Eerst intern informeren</button>`;
+    case "Jurist":
+      return `<button onclick="nextPhase()">Direct melden bij AP</button>
+              <button onclick="nextPhase()">Wachten op meer zekerheid</button>`;
+    default: return "";
+  }
+}
+
+function getChoicesPhase2(r) {
+  switch(r) {
+    case "CISO":
+      return `<button onclick="nextPhase()">Technisch herstel prioriteit</button>
+              <button onclick="nextPhase()">Alles afsluiten voor veiligheid</button>`;
+    case "Clustermanager":
+      return `<button onclick="nextPhase()">Compromis sluiten</button>
+              <button onclick="nextPhase()">Vasthouden aan integriteit</button>`;
+    case "ICT":
+      return `<button onclick="nextPhase()">Overschakelen naar back-ups</button>
+              <button onclick="nextPhase()">Systemen proberen te herstellen</button>`;
+    case "Communicatie":
+      return `<button onclick="nextPhase()">Open communiceren</button>
+              <button onclick="nextPhase()">Onderhandelingen stilhouden</button>`;
+    case "Jurist":
+      return `<button onclick="nextPhase()">Direct AP informeren</button>
+              <button onclick="nextPhase()">Wachten op duidelijkheid</button>`;
+    default: return "";
+  }
+}
+
+function nextPhase() {
+  phase++;
+  showPhase();
+}
+
+function startTimer(seconds) {
+  let time = seconds;
+  timer = setInterval(() => {
+    document.getElementById("timer").innerText = "Tijd over: " + time + "s";
+    time--;
+    if (time < 0) {
+      clearInterval(timer);
+      document.getElementById("scenario").innerHTML += "<br><br><b>Geen keuze gemaakt → Negatief gevolg!</b>";
+      document.getElementById("choices").innerHTML = `<button onclick="nextPhase()">Ga door</button>`;
+    }
+  }, 1000);
+}
+
+function randomInject() {
+  let inject = injects[Math.floor(Math.random() * injects.length)];
+  document.getElementById("injectBox").innerHTML = `<div class="inject">${inject}</div>`;
+}
+
+function restart() {
+  role = "";
+  phase = 0;
+  document.getElementById("scenario").innerHTML = `
+    Welkom bij de crisis game van Gemeente Zilverdam.<br>
+    Klik op <b>Start</b> om opnieuw te beginnen.
+  `;
+  document.getElementById("choices").innerHTML = `<button onclick="startGame()">Start</button>`;
+  document.getElementById("timer").innerText = "";
+  document.getElementById("injectBox").innerHTML = "";
+}
+</script>
+</body>
+</html>
